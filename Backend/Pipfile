@@ -21,6 +21,7 @@ pillow = "*"
 django-cloudinary-storage = "*"
 django = "*"
 django-anymail = "*"
+python-dotenv = "*"
 
 [dev-packages]
 
