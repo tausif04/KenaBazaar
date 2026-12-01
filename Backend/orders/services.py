@@ -15,6 +15,17 @@ def create_order_from_cart(user, shipping):
     if not items:
         raise ValidationError({"detail": "Your cart is empty."})
 
+    # A shop may have been suspended, or a product hidden, since the item went into the cart.
+    buyable = set(
+        ProductVariant.objects.purchasable()
+        .filter(pk__in=[i.variant_id for i in items]).values_list("pk", flat=True)
+    )
+    gone = [i.variant.product.name for i in items if i.variant_id not in buyable]
+    if gone:
+        raise ValidationError({
+            "detail": f"No longer available: {', '.join(sorted(set(gone)))}. Remove them from your cart to continue.",
+        })
+
     for item in items:
         if item.quantity > item.variant.stock:
             raise ValidationError(

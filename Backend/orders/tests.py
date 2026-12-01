@@ -17,7 +17,9 @@ class OrderItemSellerSnapshotTests(TestCase):
         cart = Cart.objects.create(user=self.customer)
         for i in range(2):
             owner = User.objects.create_user(email=f"s{i}@kb.com", password="pass1234!")
-            shop = SellerProfile.objects.create(user=owner, shop_name=f"Shop {i}")
+            shop = SellerProfile.objects.create(
+                user=owner, shop_name=f"Shop {i}", status=SellerProfile.Status.APPROVED,
+            )
             product = Product.objects.create(name=f"P{i}", regular_price=100, seller=shop)
             variant = ProductVariant.objects.create(product=product, sku=f"SKU{i}", stock=5)
             CartItem.objects.create(cart=cart, variant=variant, quantity=1)

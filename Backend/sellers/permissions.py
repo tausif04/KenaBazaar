@@ -37,3 +37,18 @@ class IsOwnedBySeller(BasePermission):
     def has_object_permission(self, request, view, obj):
         profile = get_approved_profile(request.user)
         return profile is not None and obj.seller_id == profile.id
+
+
+class IsStaffUser(BasePermission):
+    """Marketplace staff only (User.is_staff), read from the database on every request.
+
+    This is the real protection for /api/admin/*; hiding the admin screens in
+    React is only UX. is_staff is NOT put in the JWT, so revoking it applies on
+    the very next call.
+    """
+
+    message = "Staff access is required."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_active and user.is_staff)

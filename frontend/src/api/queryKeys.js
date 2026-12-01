@@ -5,5 +5,7 @@ export const queryKeys = {
     cart: ['cart'],
     wishlist: ['wishlist'],
     orders: ['orders'],
+    profile: ['account', 'profile'],
+    addresses: ['account', 'addresses'],
     order: (id) => ['order', String(id)],
 }

@@ -65,3 +65,14 @@ class SlugAndImageConstraintTests(APITestCase):
         ProductImage.objects.create(product=p, image="main.jpg", is_primary=True)
         with self.assertRaises(IntegrityError), transaction.atomic():
             ProductImage.objects.create(product=p, image="main2.jpg", is_primary=True)
+
+
+class PublicCategoriesTests(APITestCase):
+    def test_anonymous_visitors_can_list_categories(self):
+        Category.objects.create(name="Khimar")
+        response = self.client.get("/api/categories/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+
+    def test_categories_are_read_only(self):
+        self.assertEqual(self.client.post("/api/categories/", {"name": "x"}).status_code, 405)

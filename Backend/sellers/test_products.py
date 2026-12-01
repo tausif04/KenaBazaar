@@ -221,7 +221,7 @@ class ImageTests(APITestCase):
         self.assertEqual(self.client.post(self.url, {"image": gif}, format="multipart").status_code, 400)
 
     def test_oversized_image_is_rejected(self):
-        with patch("sellers.serializers.MAX_IMAGE_BYTES", 10):
+        with patch("accounts.validators.MAX_IMAGE_BYTES", 10):
             self.assertEqual(self.upload().status_code, 400)
 
     def test_image_count_is_capped(self):

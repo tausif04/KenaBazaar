@@ -1,18 +1,27 @@
 import { Link } from 'react-router-dom'
-import { LogOut, User } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { User } from 'lucide-react'
 import NavIconButton from './NavIconButton'
-import { useAuth, useLogout } from '../../features/auth/hooks'
+import { useAuth } from '../../features/auth/hooks'
 
+// Round profile picture, or a round placeholder icon when the person hasn't uploaded one.
+function ProfileCircle({ user, size = 'h-10 w-10' }) {
+    return (
+        <span
+            className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-100 text-gray-600 transition-colors group-hover:border-orange-500 group-hover:text-orange-600`}
+        >
+            {user?.avatar ? (
+                <img src={user.avatar} alt="" className="h-full w-full object-cover" />
+            ) : (
+                <User className="h-5 w-5" aria-hidden="true" />
+            )}
+        </span>
+    )
+}
+
+// Logged out: a Login link. Logged in: a round profile icon that opens /account.
+// Logging out lives on the account page, not in the navbar.
 export default function AccountMenu({ mobile = false, onNavigate }) {
     const { user, isAuthenticated } = useAuth()
-    const logout = useLogout()
-
-    const name = user?.full_name?.trim().split(' ')[0] || user?.email?.split('@')[0] || 'Account'
-    const handleLogout = () => {
-        onNavigate?.()
-        logout.mutate(undefined, { onSettled: () => toast.success('Logged out') })
-    }
 
     if (!isAuthenticated) {
         return mobile ? (
@@ -30,30 +39,24 @@ export default function AccountMenu({ mobile = false, onNavigate }) {
 
     if (mobile) {
         return (
-            <button
-                type="button"
-                onClick={handleLogout}
-                disabled={logout.isPending}
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-800 disabled:opacity-50"
+            <Link
+                to="/account"
+                onClick={onNavigate}
+                className="group flex h-12 flex-1 items-center justify-center gap-3 rounded-lg border border-gray-300 text-sm font-medium text-gray-800"
             >
-                <LogOut className="h-5 w-5" aria-hidden="true" /> Logout ({name})
-            </button>
+                <ProfileCircle user={user} size="h-8 w-8" /> My profile
+            </Link>
         )
     }
 
     return (
-        <div className="flex items-center gap-1">
-            <span className="hidden max-w-[8rem] truncate px-2 text-sm font-medium text-gray-700 xl:inline">Hi, {name}</span>
-            <button
-                type="button"
-                onClick={handleLogout}
-                disabled={logout.isPending}
-                aria-label="Log out"
-                className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-gray-700 transition-colors hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-50"
-            >
-                <LogOut className="h-6 w-6" aria-hidden="true" />
-                <span className="hidden xl:inline">Logout</span>
-            </button>
-        </div>
+        <Link
+            to="/account"
+            aria-label="My profile"
+            title="My profile"
+            className="group flex min-h-11 items-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+        >
+            <ProfileCircle user={user} />
+        </Link>
     )
 }

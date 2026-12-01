@@ -4,6 +4,7 @@ from django.db.models import Exists, OuterRef
 from catalog.models import ProductVariant
 from orders.models import Order, OrderItem
 
+from .models import SellerProfile
 from .selectors import LOW_STOCK_THRESHOLD
 
 
@@ -40,3 +41,11 @@ class InventoryFilter(django_filters.FilterSet):
 
     def filter_out(self, queryset, name, value):
         return queryset.filter(stock=0) if value else queryset.filter(stock__gt=0)
+
+
+class AdminSellerFilter(django_filters.FilterSet):
+    status = django_filters.ChoiceFilter(choices=SellerProfile.Status.choices)
+
+    class Meta:
+        model = SellerProfile
+        fields = ["status"]

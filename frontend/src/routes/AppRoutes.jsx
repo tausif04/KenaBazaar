@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
+import { SITE } from '../config/site'
 import MainLayout from '../layouts/MainLayout'
 import ProtectedRoute from './ProtectedRoute'
 import Placeholder from '../pages/Placeholder'
@@ -15,10 +17,19 @@ import ResetPasswordPage from '../pages/ResetPasswordPage'
 import CheckoutPage from '../pages/CheckoutPage'
 import OrderSuccessPage from '../pages/OrderSuccessPage'
 import OrdersPage from '../pages/OrdersPage'
+import AccountPage from '../pages/AccountPage'
 import OrderDetailPage from '../pages/OrderDetailPage'
 
 
 const page = (title) => <Placeholder title={title} />
+
+// Sellers have their own portal. Old /seller links (bookmarks, emails) are sent there.
+function SellerPortalRedirect() {
+  useEffect(() => {
+    if (SITE.sellerPortalUrl) window.location.replace(SITE.sellerPortalUrl)
+  }, [])
+  return SITE.sellerPortalUrl ? null : <NotFound />
+}
 
 export default function AppRoutes() {
   return (
@@ -43,10 +54,10 @@ export default function AppRoutes() {
           <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/orders/:id" element={<OrderDetailPage />} />
-          <Route path="/account" element={page('Account')} />
-          <Route path="/seller/*" element={page('Seller panel')} />
-          <Route path="/admin/*" element={page('Admin panel')} />
+          <Route path="/account" element={<AccountPage />} />
         </Route>
+
+        <Route path="/seller/*" element={<SellerPortalRedirect />} />
 
         <Route path="*" element={<NotFound />} />
       </Route>

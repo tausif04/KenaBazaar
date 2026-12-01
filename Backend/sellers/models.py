@@ -11,6 +11,7 @@ class SellerProfile(models.Model):
         PENDING = "pending", "Pending approval"
         APPROVED = "approved", "Approved"
         SUSPENDED = "suspended", "Suspended"
+        REJECTED = "rejected", "Rejected"
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -24,6 +25,20 @@ class SellerProfile(models.Model):
         max_length=10, choices=Status.choices, default=Status.PENDING,
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Review trail: who decided, when, and the reason shown to the seller.
+    # SET_NULL so deleting a staff account never deletes the shops they reviewed.
+    description = models.TextField(max_length=500, blank=True)
+    logo = models.ImageField(upload_to="shops/logos/", blank=True, null=True)
+
+    review_note = models.CharField(max_length=500, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True, blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",   # no reverse accessor needed on User
+    )
 
     def save(self, *args, **kwargs):
         if not self.slug:

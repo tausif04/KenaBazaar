@@ -7,6 +7,7 @@ import NavIconButton from './NavIconButton'
 import AccountMenu from './AccountMenu'
 import { useCartCount } from '../../features/cart/hooks'
 import { useWishlistLookup } from '../../features/wishlist/hooks'
+import { SITE } from '../../config/site'
 
 export default function Navbar() {
   const cartCount = useCartCount()
@@ -74,6 +75,14 @@ export default function Navbar() {
         <SearchBar className="mx-4 hidden max-w-xl flex-1 lg:flex" />
 
         <nav className="ml-auto hidden items-center gap-1 lg:flex" aria-label="Primary">
+          {SITE.sellerPortalUrl && (
+            <a
+              href={`${SITE.sellerPortalUrl}/register`}
+              className="hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-orange-600 hover:bg-orange-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 xl:flex"
+            >
+              Sell on KenaBazaar
+            </a>
+          )}
           <NavIconButton to="/wishlist" icon={Heart} label="Wishlist" count={wishlistCount} showLabel />
           <NavIconButton to="/cart" icon={ShoppingCart} label="Cart" count={cartCount} showLabel />
           <AccountMenu />
@@ -123,6 +132,14 @@ export default function Navbar() {
           </div>
           <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Categories</p>
           <CategoryMenu onNavigate={closeAll} />
+          {SITE.sellerPortalUrl && (
+            <a
+              href={`${SITE.sellerPortalUrl}/register`}
+              className="mt-3 flex h-11 items-center justify-center rounded-lg border border-orange-300 text-sm font-semibold text-orange-700"
+            >
+              Sell on KenaBazaar
+            </a>
+          )}
         </nav>
       )}
     </header>
