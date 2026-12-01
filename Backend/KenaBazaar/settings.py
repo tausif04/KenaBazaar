@@ -1,49 +1,34 @@
-"""
-Django settings for KenaBazaar.
 
-Environment loading:
-- Docker: Compose injects variables from .env; RUNNING_IN_DOCKER=1 prevents
-  the Windows-only .env.local override from being loaded.
-- Local Windows: loads .env, then .env.local (which should set DB_HOST=localhost).
-- Render/other hosts: set DATABASE_URL in the service environment.
-"""
 from pathlib import Path
 from datetime import timedelta
 import os
 
 import dj_database_url
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load base environment variables.
+# Existing system variables take priority.
+load_dotenv(BASE_DIR / ".env", override=False)
 
-def load_env_file(path: Path, *, override: bool = False) -> None:
-    """Load simple KEY=VALUE .env files without adding another dependency."""
-    if not path.is_file():
-        return
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if not key:
-            continue
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-            value = value[1:-1]
-        if override or key not in os.environ:
-            os.environ[key] = value
+RUNNING_IN_DOCKER = (
+    os.getenv("RUNNING_IN_DOCKER", "0") == "1"
+)
 
-
-# Compose supplies the .env values to containers. Do not load .env.local there.
-load_env_file(BASE_DIR / ".env", override=False)
-RUNNING_IN_DOCKER = os.getenv("RUNNING_IN_DOCKER", "0") == "1"
+# Windows development overrides Docker-specific settings.
 if not RUNNING_IN_DOCKER:
-    load_env_file(BASE_DIR / ".env.local", override=True)
+    load_dotenv(BASE_DIR / ".env.local", override=True)
 
+SECRET_KEY = os.getenv(
+    "DJANGO_SECRET_KEY",
+    "dev-only-insecure-key-change-me",
+)
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
-DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() in ("1", "true", "yes")
+DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() in (
+    "1", "true", "yes"
+)
+
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -159,28 +144,53 @@ WSGI_APPLICATION = "KenaBazaar.wsgi.application"
 # Database:
 # Prefer DATABASE_URL on hosted platforms (e.g. Render). Otherwise use DB_*,
 # which allows localhost on Windows and db inside the Compose network.
+
 DATABASE_URL = os.getenv("DATABASE_URL")
-if DATABASE_URL:
-    DATABASES = {
-        "default": dj_database_url.parse(
-            DATABASE_URL,
-            conn_max_age=600,
-            ssl_require=os.getenv("DB_SSL_REQUIRE", "0").lower() in ("1", "true", "yes"),
-        )
-    }
-else:
+
+if RUNNING_IN_DOCKER:
+    # Docker Compose PostgreSQL
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
             "NAME": os.getenv("DB_NAME", "kenabazaar"),
             "USER": os.getenv("DB_USER", "kenabazaar"),
             "PASSWORD": os.getenv("DB_PASSWORD", ""),
-            "HOST": os.getenv("DB_HOST", "localhost"),
+            "HOST": os.getenv("DB_HOST", "db"),
             "PORT": os.getenv("DB_PORT", "5432"),
             "CONN_MAX_AGE": 600,
         }
     }
 
+elif DATABASE_URL:
+    # Neon or another hosted PostgreSQL provider
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=os.getenv(
+                "DB_SSL_REQUIRE", "false"
+            ).lower() in ("1", "true", "yes"),
+        )
+    }
+
+elif DEBUG:
+    # Local PostgreSQL fallback
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("DB_NAME", "kenabazaar"),
+            "USER": os.getenv("DB_USER", "kenabazaar"),
+            "PASSWORD": os.getenv("DB_PASSWORD", ""),
+            "HOST": "localhost",
+            "PORT": "5432",
+            "CONN_MAX_AGE": 600,
+        }
+    }
+
+else:
+    raise ValueError(
+        "DATABASE_URL must be configured in production."
+    )
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
