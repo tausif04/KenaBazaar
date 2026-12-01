@@ -8,16 +8,18 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Load base environment variables.
-# Existing system variables take priority.
+# Detect Render deployment
+IS_RENDER = bool(os.getenv("RENDER_SERVICE_ID"))
+
+# Load base .env without overriding existing environment variables
 load_dotenv(BASE_DIR / ".env", override=False)
 
 RUNNING_IN_DOCKER = (
     os.getenv("RUNNING_IN_DOCKER", "0") == "1"
 )
 
-# Windows development overrides Docker-specific settings.
-if not RUNNING_IN_DOCKER:
+# Load Windows-specific configuration only locally
+if not RUNNING_IN_DOCKER and not IS_RENDER:
     load_dotenv(BASE_DIR / ".env.local", override=True)
 
 SECRET_KEY = os.getenv(
