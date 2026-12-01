@@ -20,6 +20,7 @@ cloudinary = "*"
 pillow = "*"
 django-cloudinary-storage = "*"
 django = "*"
+django-anymail = "*"
 
 [dev-packages]
 

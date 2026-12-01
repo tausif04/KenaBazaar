@@ -16,7 +16,7 @@ export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async (_, { reje
 })
 
 const initialState = {
-    user: null, // { id, email, full_name }
+    user: null, // { id, email, full_name, avatar }
     status: hasSessionHint() ? 'bootstrapping' : 'anonymous',
 }
 
@@ -27,6 +27,10 @@ const authSlice = createSlice({
         loggedIn(state, action) {
             state.user = action.payload
             state.status = 'authenticated'
+        },
+        // Name/picture changed on the account page: keep the navbar in sync without a refetch.
+        userUpdated(state, action) {
+            if (state.user) state.user = { ...state.user, ...action.payload }
         },
         loggedOut(state) {
             state.user = null
@@ -46,7 +50,7 @@ const authSlice = createSlice({
     },
 })
 
-export const { loggedIn, loggedOut } = authSlice.actions
+export const { loggedIn, loggedOut, userUpdated } = authSlice.actions
 export const selectAuthStatus = (state) => state.auth.status
 export const selectUser = (state) => state.auth.user
 export default authSlice.reducer

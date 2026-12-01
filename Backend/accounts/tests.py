@@ -50,6 +50,8 @@ class AuthFlowAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, {
             "id": user.pk, "email": user.email, "full_name": user.full_name,
+            "is_staff": False,
+            "avatar": None,
             "seller": None,   # plain customers have no seller profile
         })
 
@@ -65,3 +67,22 @@ class AuthFlowAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("csrfToken", response.data)
         self.assertIn("csrftoken", response.cookies)
+
+
+class RefreshCookieReplayTests(APITestCase):
+    def setUp(self):
+        User.objects.create_user(email="r@kenabazaar.com", password="SomeStrongPass1!")
+        login = self.client.post("/api/auth/login/", {"email": "r@kenabazaar.com", "password": "SomeStrongPass1!"})
+        self.old_cookie = login.cookies[REFRESH_COOKIE_NAME].value
+
+    def test_rotated_refresh_cookie_replayed_is_401_not_500_and_is_cleared(self):
+        first = self.client.post("/api/auth/refresh/")
+        self.assertEqual(first.status_code, status.HTTP_200_OK)          # rotates: old token is blacklisted
+        self.client.cookies[REFRESH_COOKIE_NAME] = self.old_cookie       # a second tab still has the old one
+        replay = self.client.post("/api/auth/refresh/")
+        self.assertEqual(replay.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(replay.cookies[REFRESH_COOKIE_NAME].value, "")  # cleared, so the browser stops retrying
+
+    def test_garbage_cookie_is_401(self):
+        self.client.cookies[REFRESH_COOKIE_NAME] = "not-a-jwt"
+        self.assertEqual(self.client.post("/api/auth/refresh/").status_code, status.HTTP_401_UNAUTHORIZED)

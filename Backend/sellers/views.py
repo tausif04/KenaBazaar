@@ -14,6 +14,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
@@ -23,13 +24,16 @@ from catalog.pagination import ProductPagination
 from orders.models import Order
 from orders.services import set_seller_fulfillment
 
-from .filters import InventoryFilter, SellerOrderFilter
-from .permissions import IsApprovedSeller, IsOwnedBySeller
+from .filters import AdminSellerFilter, InventoryFilter, SellerOrderFilter
+from .models import SellerProfile
+from .permissions import IsApprovedSeller, IsOwnedBySeller, IsStaffUser
 from .selectors import (
     LOW_STOCK_THRESHOLD, seller_orders, seller_paid_items, seller_products, seller_variants,
 )
+from .services import InvalidTransition, review_seller
 from .serializers import (
-    FulfillmentUpdateSerializer, MAX_IMAGES_PER_PRODUCT, SellerApplySerializer,
+    AdminSellerSerializer, FulfillmentUpdateSerializer, ShopPublicSerializer, RejectDecisionSerializer,
+    ReviewDecisionSerializer, MAX_IMAGES_PER_PRODUCT, SellerApplySerializer,
     SellerImageSerializer, SellerInventorySerializer, SellerOrderSerializer,
     SellerProductSerializer, SellerProfileSerializer, SellerVariantSerializer,
 )
@@ -62,6 +66,7 @@ class SellerProfileView(generics.RetrieveUpdateAPIView):
 
     serializer_class = SellerProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]   # logo upload is multipart
     http_method_names = ["get", "patch", "head", "options"]
 
     def get_object(self):
@@ -69,6 +74,20 @@ class SellerProfileView(generics.RetrieveUpdateAPIView):
         if profile is None:
             raise NotFound("You have not applied to become a seller.")
         return profile
+
+
+class ShopPublicView(generics.RetrieveAPIView):
+    """Public shop page data. Only APPROVED shops exist as far as the public is concerned:
+    pending/rejected/suspended ones return 404, so their existence isn't even revealed."""
+
+    serializer_class = ShopPublicSerializer
+    permission_classes = [permissions.AllowAny]
+    lookup_field = "slug"
+
+    def get_queryset(self):
+        return SellerProfile.objects.filter(status=SellerProfile.Status.APPROVED).annotate(
+            product_count=Count("products", filter=Q(products__is_active=True))
+        )
 
 
 # ---------- products ----------
@@ -299,3 +318,67 @@ class SellerDashboardView(APIView):
             "recent_orders": SellerOrderSerializer(seller_orders(shop)[:5], many=True).data,
             "low_stock_variants": SellerInventorySerializer(low_variants, many=True).data,
         })
+
+
+# ---------- staff: review seller applications ----------
+
+class AdminSellerViewSet(viewsets.ReadOnlyModelViewSet):
+    """Marketplace staff manage seller applications: list, inspect, approve, reject, suspend.
+
+    Read-only on purpose: status never changes through PUT/PATCH, only through the
+    named actions below, so every change goes through review_seller() (row lock,
+    allowed-transition table, audit fields, email).
+    """
+
+    serializer_class = AdminSellerSerializer
+    permission_classes = [IsStaffUser]
+    pagination_class = ProductPagination
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_class = AdminSellerFilter
+    search_fields = ["shop_name", "user__email", "user__full_name", "phone"]
+    ordering_fields = ["created_at", "shop_name"]
+    ordering = ["-created_at"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return SellerProfile.objects.none()
+        # select_related: owner email/name/reviewer without one query per row (N+1);
+        # the annotation counts products in the same SQL statement.
+        return (
+            SellerProfile.objects
+            .select_related("user", "reviewed_by")
+            .annotate(product_count=Count("products"))
+        )
+
+    @action(detail=False, methods=["get"])
+    def summary(self, request):
+        """Counts per status for the filter tabs, in one grouped query."""
+        counts = dict(
+            SellerProfile.objects.values_list("status").annotate(n=Count("id")).order_by()
+        )
+        data = {s: counts.get(s, 0) for s in SellerProfile.Status.values}
+        data["total"] = sum(data.values())
+        return Response(data)
+
+    def _decide(self, request, pk, action_name, serializer_class):
+        body = serializer_class(data=request.data)
+        body.is_valid(raise_exception=True)
+        profile = get_object_or_404(SellerProfile, pk=pk)
+        try:
+            review_seller(profile.pk, action_name, request.user, body.validated_data["note"])
+        except InvalidTransition as exc:
+            raise Conflict(str(exc))
+        # Re-read through get_queryset so the response has the same shape as list/detail.
+        return Response(self.get_serializer(self.get_queryset().get(pk=pk)).data)
+
+    @action(detail=True, methods=["post"])
+    def approve(self, request, pk=None):
+        return self._decide(request, pk, "approve", ReviewDecisionSerializer)
+
+    @action(detail=True, methods=["post"])
+    def reject(self, request, pk=None):
+        return self._decide(request, pk, "reject", RejectDecisionSerializer)
+
+    @action(detail=True, methods=["post"])
+    def suspend(self, request, pk=None):
+        return self._decide(request, pk, "suspend", ReviewDecisionSerializer)

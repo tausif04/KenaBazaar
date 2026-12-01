@@ -1,32 +1,39 @@
-// Hero banners. Text-on-gradient for now. To use real artwork later, add
-// `image: '/banners/new-arrivals.jpg'` (file in /public) and it is drawn behind the text.
-// Keep copy truthful: only promise what the store actually offers.
+
 export const HERO_SLIDES = [
   {
-    id: 'new',
-    eyebrow: 'Just in',
-    title: 'Fresh arrivals, every week',
-    text: 'See what has landed in the store lately.',
-    cta: 'Shop new arrivals',
-    to: '/products?ordering=-created_at',
-    bg: 'from-orange-700 to-red-700',
-  },
-  {
-    id: 'price',
-    eyebrow: 'Budget friendly',
-    title: 'Great finds at low prices',
-    text: 'Sort the whole store from the lowest price up.',
-    cta: 'Lowest prices first',
-    to: '/products?ordering=regular_price',
-    bg: 'from-green-700 to-emerald-800',
-  },
-  {
-    id: 'all',
-    eyebrow: 'KenaBazaar',
-    title: 'Everything in one place',
-    text: 'Browse every category and check out securely.',
-    cta: 'Browse all products',
+    id: 'fashion',
+    eyebrow: 'Explore the collection',
+    title: 'Style that speaks for you.',
+    text: 'Discover fashion and everyday essentials for every occasion.',
+    cta: 'Explore fashion',
     to: '/products',
-    bg: 'from-gray-900 to-gray-700',
+    image:
+      'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2000&q=85',
+    imageAlt: 'Fashion collection and clothing',
+    imagePosition: 'center 45%',
+  },
+  {
+    id: 'electronics',
+    eyebrow: 'Tech essentials',
+    title: 'Upgrade your everyday.',
+    text: 'Explore electronics and accessories designed for modern living.',
+    cta: 'Explore products',
+    to: '/products',
+    image:
+      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=2000&q=85',
+    imageAlt: 'Premium headphones',
+    imagePosition: 'center',
+  },
+  {
+    id: 'lifestyle',
+    eyebrow: 'Make yourself at home',
+    title: 'Make every space special.',
+    text: 'Find practical home and lifestyle essentials in one place.',
+    cta: 'Shop everything',
+    to: '/products',
+    image:
+      'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=2000&q=85',
+    imageAlt: 'Modern home furniture and interior',
+    imagePosition: 'center',
   },
 ]

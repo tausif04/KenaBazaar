@@ -9,7 +9,7 @@ from .pagination import ProductPagination
 class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     """Public storefront catalog. Writes live in /api/seller/products/."""
     queryset = (
-        Product.objects.filter(is_active=True)
+        Product.objects.purchasable()
         .prefetch_related("categories", "variants", "images")
     )
     serializer_class = ProductSerializer
@@ -26,5 +26,6 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+    permission_classes = [permissions.AllowAny]   # public, like the product catalog
 
 # Create your views here.

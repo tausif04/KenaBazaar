@@ -16,6 +16,11 @@ class WishlistItemSerializer(serializers.ModelSerializer):
         model = WishlistItem
         fields = ["id", "product", "product_id", "added_at"]
 
+    def validate(self, data):
+        if not Product.objects.purchasable().filter(pk=data["product"].pk).exists():
+            raise serializers.ValidationError("This product is no longer available.")
+        return data
+
 
 class CartProductSerializer(serializers.ModelSerializer):
     """Small product summary for cart rows (not the full product with all variants/images)."""
@@ -50,6 +55,9 @@ class CartItemSerializer(serializers.ModelSerializer):
     def validate(self, data):
         variant = data.get("variant") or getattr(self.instance, "variant", None)
         quantity = data.get("quantity", getattr(self.instance, "quantity", 1))
+        # one rule for "can be bought" (active product, approved shop), shared with checkout
+        if variant and not ProductVariant.objects.purchasable().filter(pk=variant.pk).exists():
+            raise serializers.ValidationError("This product is no longer available.")
         if variant and quantity > variant.stock:
             raise serializers.ValidationError(f"Only {variant.stock} in stock.")
         return data

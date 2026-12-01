@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  /* KenaBazaar palette: warm orange-red accent for commerce actions, green for success. */
+  --color-brand-50: #fff3ec;
+  --color-brand-100: #ffe2d0;
+  --color-brand-200: #ffc29f;
+  --color-brand-300: #ff9a66;
+  --color-brand-400: #ff7433;
+  --color-brand-500: #f9551b;
+  --color-brand-600: #e03f0c;
+  --color-brand-700: #b92f0b;
+  --color-brand-800: #932811;
+  --color-brand-900: #772412;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}

@@ -80,7 +80,10 @@ class RefreshCookieView(TokenRefreshView):
         serializer = self.get_serializer(data={"refresh": refresh})
         try:
             serializer.is_valid(raise_exception=True)
-        except InvalidToken:
+        except (InvalidToken, TokenError):
+            # simplejwt raises a bare TokenError for blacklisted tokens (e.g. a rotated cookie
+            # replayed from a second tab); overriding post() skips its usual conversion to
+            # InvalidToken, so without TokenError here this was an HTTP 500.
             response = Response({"detail": "Refresh session is invalid or expired."}, status=status.HTTP_401_UNAUTHORIZED)
             clear_refresh_cookie(response)
             return response
@@ -122,6 +125,13 @@ class CurrentUserView(views.APIView):
             "id": request.user.pk,
             "email": request.user.email,
             "full_name": request.user.full_name,
+            # Lets React show the staff panel. UX only: /api/admin/* re-checks
+            # is_staff from the database on every request.
+            "is_staff": request.user.is_staff,
+            # URL (or None) so the navbar can show the picture right after a page reload.
+            "avatar": (
+                request.build_absolute_uri(request.user.avatar.url) if request.user.avatar else None
+            ),
             # None for plain customers; lets React choose the seller screen
             # without ever treating a hidden button as security.
             "seller": (

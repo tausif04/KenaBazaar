@@ -2,6 +2,8 @@
 from django.db import models
 from django.utils.text import slugify
 
+from sellers.models import SellerProfile
+
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True, blank=True)
@@ -19,7 +21,23 @@ class Category(models.Model):
         verbose_name_plural = "categories"
 
 
+class ProductQuerySet(models.QuerySet):
+    def purchasable(self):
+        """The ONE definition of "a customer may see and buy this": the product is switched
+        on AND its shop is approved. Any shop that is not approved is invisible."""
+        return self.filter(is_active=True, seller__status=SellerProfile.Status.APPROVED)
+
+
+class VariantQuerySet(models.QuerySet):
+    def purchasable(self):
+        return self.filter(
+            product__is_active=True, product__seller__status=SellerProfile.Status.APPROVED,
+        )
+
+
 class Product(models.Model):
+    objects = ProductQuerySet.as_manager()
+
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     description = models.TextField(blank=True)
@@ -63,6 +81,8 @@ class Product(models.Model):
 
 
 class ProductVariant(models.Model):
+    objects = VariantQuerySet.as_manager()
+
     product = models.ForeignKey(
         Product, on_delete=models.CASCADE, related_name="variants"
     )
